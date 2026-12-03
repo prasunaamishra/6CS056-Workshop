@@ -2,26 +2,58 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use App\Models\User;
 
 class AuthController extends Controller
 {
-    // Display registration form
+    public function showLogin()
+    {
+        return view('auth.login');
+    }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
+
+            return redirect()->intended('/courses');
+        }
+
+        return back()
+            ->withErrors([
+                'email' => 'The provided credentials are incorrect.',
+            ])
+            ->onlyInput('email');
+    }
+
     public function showRegister()
     {
         return view('auth.register');
     }
 
-    // Register a new user
     public function register(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:8|confirmed',
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                'unique:users,email',
+            ],
+            'password' => [
+                'required',
+                'confirmed',
+                'min:8',
+            ],
         ]);
 
         $user = User::create([
@@ -35,36 +67,9 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect('/courses')
-            ->with('success', 'Registration successful!');
+        return redirect('/courses');
     }
 
-    // Display login form
-    public function showLogin()
-    {
-        return view('auth.login');
-    }
-
-    // Login user
-    public function login(Request $request)
-    {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
-
-        if (Auth::attempt($credentials)) {
-            $request->session()->regenerate();
-
-            return redirect()->intended('/courses');
-        }
-
-        return back()->withErrors([
-            'email' => 'Invalid email or password.',
-        ])->onlyInput('email');
-    }
-
-    // Logout user
     public function logout(Request $request)
     {
         Auth::logout();
